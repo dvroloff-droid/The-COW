@@ -45,7 +45,7 @@
   const setStoryStatus = (message) => updateStatus(storyStatus, message);
   const storyEditButtons = new Set();
   let editingStoryName = null;
-  const { parseStoryArticle, parsePlainStory, appendSafeStoryNodes, attachRedCardCaption } =
+  const { parseStoryArticle, parsePlainStory, appendSafeStoryNodes, attachFantasyCaption } =
     window.COACH_THOUGHTS_STORIES;
   let activeSession = null;
   const setWorkbookMessage = (message) => {
@@ -276,7 +276,7 @@
                 }
                 if (isFantasyStory) {
                   trimLeadingBlankLines(storyBody);
-                  attachRedCardCaption(storyBody);
+                  attachFantasyCaption(storyBody);
                 }
                 loaded = true;
                 if (isFantasyStory) summary.hidden = true;

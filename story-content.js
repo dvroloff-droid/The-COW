@@ -120,13 +120,16 @@ window.COACH_THOUGHTS_STORIES = (() => {
     }
   };
 
-  const attachRedCardCaption = (body) => {
+  const attachFantasyCaption = (body) => {
+    const captionPatterns = [
+      /^["“]?\s*is this worth a red card\?\s*[-–—]\s*threads\s*["”]?$/i,
+      /^arsenal defender viktor gyorkes making a match-saving right-handed save\.?$/i,
+    ];
     const caption = Array.from(body.querySelectorAll("p, figcaption, h2, h3, a, span"))
-      .find((element) =>
-        !element.querySelector("img") &&
-        /^["“]?\s*is this worth a red card\?\s*[-–—]\s*threads\s*["”]?$/i.test(
-          element.textContent.trim().replace(/\s+/g, " "),
-        ));
+      .find((element) => {
+        const text = element.textContent.trim().replace(/\s+/g, " ");
+        return !element.querySelector("img") && captionPatterns.some((pattern) => pattern.test(text));
+      });
     if (!caption) return;
 
     const image = Array.from(body.querySelectorAll("img"))
@@ -157,5 +160,5 @@ window.COACH_THOUGHTS_STORIES = (() => {
     figure.append(figcaption);
   };
 
-  return { sports, parseStoryArticle, parsePlainStory, appendSafeStoryNodes, attachRedCardCaption };
+  return { sports, parseStoryArticle, parsePlainStory, appendSafeStoryNodes, attachFantasyCaption };
 })();

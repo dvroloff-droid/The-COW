@@ -15,7 +15,7 @@ test("places article and spreadsheet uploads below the published article archive
   assert.match(page, /id="epl-workbooks"/);
   assert.match(page, /styles\.css\?v=20261127-5/);
   assert.match(page, /accept="\.xlsx,\.xls,\.xlsm"/);
-  assert.match(page, /story-content\.js\?v=20261127-3/);
+  assert.match(page, /story-content\.js\?v=20261201-1/);
   assert.match(page, /coach-thoughts\.js\?v=20261127-1/);
   assert.match(page, /id="thoughts-story-sport"/);
   assert.match(page, /id="thoughts-story-placement"/);
@@ -97,45 +97,50 @@ test("preserves safe pasted font sizes when rendering and editing stories", () =
   assert.equal(target.children[2].style.fontSize, undefined);
 });
 
-test("attaches the Red Card caption to its preceding picture without moving story text", () => {
-  const pictureFigure = {
-    children: [],
-    contains: () => false,
-    querySelector: () => null,
-    append(child) { this.children.push(child); },
-  };
-  const image = {
-    compareDocumentPosition: () => 4,
-    closest: (selector) => selector === "figure" ? pictureFigure : null,
-  };
-  const captionLink = { textContent: "Is this worth a Red Card? - Threads" };
-  const caption = {
-    tagName: "P",
-    textContent: captionLink.textContent,
-    children: [captionLink],
-    get firstChild() { return this.children[0]; },
-    querySelector: () => null,
-    remove() { this.removed = true; },
-  };
-  const body = {
-    querySelectorAll: (selector) => selector === "img" ? [image] : [caption],
-  };
-  const context = {
-    window: {},
-    Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
-    document: {
-      createElement: (tagName) => ({
-        tagName,
-        children: [],
-        append(child) { this.children.push(child); caption.children.shift(); },
-      }),
-    },
-  };
-  vm.runInNewContext(storyContentScript, context);
-  context.window.COACH_THOUGHTS_STORIES.attachRedCardCaption(body);
-  assert.equal(caption.removed, true);
-  assert.equal(pictureFigure.children[0].tagName, "figcaption");
-  assert.equal(pictureFigure.children[0].children[0], captionLink);
+test("attaches supported EPL captions to the preceding picture without moving story text", () => {
+  for (const text of [
+    "Is this worth a Red Card? - Threads",
+    "Arsenal defender Viktor Gyorkes making a match-saving right-handed save.",
+  ]) {
+    const pictureFigure = {
+      children: [],
+      contains: () => false,
+      querySelector: () => null,
+      append(child) { this.children.push(child); },
+    };
+    const image = {
+      compareDocumentPosition: () => 4,
+      closest: (selector) => selector === "figure" ? pictureFigure : null,
+    };
+    const captionLink = { textContent: text };
+    const caption = {
+      tagName: "P",
+      textContent: text,
+      children: [captionLink],
+      get firstChild() { return this.children[0]; },
+      querySelector: () => null,
+      remove() { this.removed = true; },
+    };
+    const body = {
+      querySelectorAll: (selector) => selector === "img" ? [image] : [caption],
+    };
+    const context = {
+      window: {},
+      Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
+      document: {
+        createElement: (tagName) => ({
+          tagName,
+          children: [],
+          append(child) { this.children.push(child); caption.children.shift(); },
+        }),
+      },
+    };
+    vm.runInNewContext(storyContentScript, context);
+    context.window.COACH_THOUGHTS_STORIES.attachFantasyCaption(body);
+    assert.equal(caption.removed, true);
+    assert.equal(pictureFigure.children[0].tagName, "figcaption");
+    assert.equal(pictureFigure.children[0].children[0], captionLink);
+  }
 });
 
 test("orders EPL Fantasy, its link, spreadsheets, and articles in section 04", () => {
