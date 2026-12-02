@@ -715,6 +715,11 @@ main,
   font-style: italic;
 }
 
+.thoughts-library .shared-story-body .manfred-caption,
+.thoughts-library .shared-story-body .manfred-caption * {
+  font-size: 0.6rem !important;
+}
+
 .hero-inner.newspaper-reading .thoughts-library .shared-story-header h3 {
   font-size: clamp(2rem, 5vw, 3.4rem);
 }
