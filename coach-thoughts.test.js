@@ -13,10 +13,10 @@ test("places article and spreadsheet uploads below the published article archive
   assert.ok(page.indexOf('class="thoughts-library"') < page.indexOf('id="thoughts-uploader"'));
   assert.ok(page.indexOf('id="thoughts-list"') < page.indexOf('id="thoughts-status"'));
   assert.match(page, /id="epl-workbooks"/);
-  assert.match(page, /styles\.css\?v=20261127-5/);
+  assert.match(page, /styles\.css\?v=20261202-1/);
   assert.match(page, /accept="\.xlsx,\.xls,\.xlsm"/);
-  assert.match(page, /story-content\.js\?v=20261201-2/);
-  assert.match(page, /coach-thoughts\.js\?v=20261127-1/);
+  assert.match(page, /story-content\.js\?v=20261202-1/);
+  assert.match(page, /coach-thoughts\.js\?v=20261202-1/);
   assert.match(page, /id="thoughts-story-sport"/);
   assert.match(page, /id="thoughts-story-placement"/);
   assert.match(page, /id="fantasy-updates-list"/);
@@ -152,6 +152,73 @@ test("attaches supported EPL captions to their preceding pictures without moving
     assert.equal(figures[index].children[0].tagName, "figcaption");
     assert.equal(figures[index].children[0].children[0], captionLink);
   });
+});
+
+test("attaches the Manfred caption below its preceding image in Coach's Thoughts", () => {
+  const pictureParagraph = {
+    textContent: "",
+    before(figure) { this.figure = figure; },
+    querySelector: () => null,
+    remove() { this.removed = true; },
+  };
+  const image = {
+    compareDocumentPosition: () => 4,
+    closest: (selector) => selector === "p" ? pictureParagraph : null,
+  };
+  const text = { textContent: "MLB Commissioner Rob Manfred delivering the expected but still depressing news." };
+  const caption = {
+    tagName: "P",
+    textContent: text.textContent,
+    children: [text],
+    get firstChild() { return this.children[0]; },
+    querySelector: () => null,
+    remove() { this.removed = true; },
+  };
+  const body = { querySelectorAll: (selector) => selector === "img" ? [image] : [caption] };
+  const context = {
+    window: {},
+    Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
+    document: {
+      createElement: (tagName) => ({
+        tagName,
+        children: [],
+        append(child) {
+          this.children.push(child);
+          if (caption.children.includes(child)) caption.children.shift();
+        },
+      }),
+    },
+  };
+  vm.runInNewContext(storyContentScript, context);
+  context.window.COACH_THOUGHTS_STORIES.attachManfredCaption(body);
+  assert.equal(pictureParagraph.removed, true);
+  assert.equal(caption.removed, true);
+  assert.equal(pictureParagraph.figure.children[0], image);
+  assert.equal(pictureParagraph.figure.children[1].tagName, "figcaption");
+  assert.equal(pictureParagraph.figure.children[1].className, "manfred-caption");
+  assert.equal(pictureParagraph.figure.children[1].children[0], text);
+  assert.match(script, /else\s*\{\s*attachManfredCaption\(storyBody\);/);
+  assert.match(styles, /\.thoughts-library \.shared-story-body \.manfred-caption \*\s*\{[^}]*font-size:\s*0\.6rem !important;/);
+});
+
+test("styles an existing Manfred figcaption without moving its content", () => {
+  const classes = [];
+  const caption = {
+    tagName: "FIGCAPTION",
+    textContent: "MLB Commissioner Rob Manfred delivering the expected but still depressing news.",
+    classList: { add: (value) => classes.push(value) },
+    querySelector: () => null,
+  };
+  const figure = { querySelector: () => caption };
+  const image = {
+    compareDocumentPosition: () => 4,
+    closest: () => figure,
+  };
+  const body = { querySelectorAll: (selector) => selector === "img" ? [image] : [caption] };
+  const context = { window: {}, Node: { DOCUMENT_POSITION_FOLLOWING: 4 } };
+  vm.runInNewContext(storyContentScript, context);
+  context.window.COACH_THOUGHTS_STORIES.attachManfredCaption(body);
+  assert.deepEqual(classes, ["manfred-caption"]);
 });
 
 test("orders EPL Fantasy, its link, spreadsheets, and articles in section 04", () => {

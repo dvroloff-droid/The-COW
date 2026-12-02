@@ -120,12 +120,7 @@ window.COACH_THOUGHTS_STORIES = (() => {
     }
   };
 
-  const attachFantasyCaptions = (body) => {
-    const captionPatterns = [
-      /^["“]?\s*is this worth a red card\?\s*[-–—]\s*threads\s*["”]?$/i,
-      /^arsenal defender viktor gyorkes making a match-saving right-handed save\.?$/i,
-      /^tito santana would be proud of this gabriel forearm\.?$/i,
-    ];
+  const attachCaptions = (body, captionPatterns, captionClass = "") => {
     const captions = Array.from(body.querySelectorAll("p, figcaption, h2, h3, a, span"))
       .filter((element) => {
         const text = element.textContent.trim().replace(/\s+/g, " ");
@@ -138,7 +133,13 @@ window.COACH_THOUGHTS_STORIES = (() => {
         .pop();
       if (!image) continue;
       let figure = image.closest("figure");
-      if (figure?.contains(caption) || figure?.querySelector("figcaption")) continue;
+      const existingCaption = figure?.querySelector("figcaption");
+      if (existingCaption) {
+        if (captionClass && (existingCaption === caption || existingCaption.contains(caption))) {
+          existingCaption.classList.add(captionClass);
+        }
+        continue;
+      }
       if (!figure) {
         const link = image.closest("a");
         const imageNode = link && link.textContent.trim() === "" ? link : image;
@@ -151,6 +152,7 @@ window.COACH_THOUGHTS_STORIES = (() => {
       }
 
       const figcaption = document.createElement("figcaption");
+      if (captionClass) figcaption.className = captionClass;
       if (caption.tagName === "A") {
         figcaption.append(caption);
       } else {
@@ -161,5 +163,14 @@ window.COACH_THOUGHTS_STORIES = (() => {
     }
   };
 
-  return { sports, parseStoryArticle, parsePlainStory, appendSafeStoryNodes, attachFantasyCaptions };
+  const attachFantasyCaptions = (body) => attachCaptions(body, [
+    /^["“]?\s*is this worth a red card\?\s*[-–—]\s*threads\s*["”]?$/i,
+    /^arsenal defender viktor gyorkes making a match-saving right-handed save\.?$/i,
+    /^tito santana would be proud of this gabriel forearm\.?$/i,
+  ]);
+  const attachManfredCaption = (body) => attachCaptions(body, [
+    /^mlb commissioner rob manfred delivering the expected but still depressing news\.?$/i,
+  ], "manfred-caption");
+
+  return { sports, parseStoryArticle, parsePlainStory, appendSafeStoryNodes, attachFantasyCaptions, attachManfredCaption };
 })();
