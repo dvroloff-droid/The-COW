@@ -135,9 +135,18 @@ window.COACH_THOUGHTS_STORIES = (() => {
       let figure = image.closest("figure");
       const existingCaption = figure?.querySelector("figcaption");
       if (existingCaption) {
-        if (captionClass && (existingCaption === caption || existingCaption.contains(caption))) {
-          existingCaption.classList.add(captionClass);
+        if (existingCaption === caption || existingCaption.contains(caption)) {
+          if (captionClass) existingCaption.classList.add(captionClass);
+          continue;
         }
+        if (existingCaption.textContent.trim()) existingCaption.append(document.createElement("br"));
+        if (caption.tagName === "A") {
+          existingCaption.append(caption);
+        } else {
+          while (caption.firstChild) existingCaption.append(caption.firstChild);
+          caption.remove();
+        }
+        if (captionClass) existingCaption.classList.add(captionClass);
         continue;
       }
       if (!figure) {
