@@ -15,7 +15,7 @@ test("places article and spreadsheet uploads below the published article archive
   assert.match(page, /id="epl-workbooks"/);
   assert.match(page, /styles\.css\?v=20261202-1/);
   assert.match(page, /accept="\.xlsx,\.xls,\.xlsm"/);
-  assert.match(page, /story-content\.js\?v=20261204-1/);
+  assert.match(page, /story-content\.js\?v=20261204-2/);
   assert.match(page, /coach-thoughts\.js\?v=20261202-1/);
   assert.match(page, /id="thoughts-story-sport"/);
   assert.match(page, /id="thoughts-story-placement"/);
@@ -153,6 +153,49 @@ test("attaches supported EPL captions to their preceding pictures without moving
     assert.equal(figures[index].children[0].tagName, "figcaption");
     assert.equal(figures[index].children[0].children[0], captionLink);
   });
+});
+
+test("adds the matching EPL line to an existing picture caption", () => {
+  const existingCaption = {
+    children: [{ textContent: "Image credit" }],
+    get textContent() { return this.children.map((child) => child.textContent || "").join(""); },
+    contains: () => false,
+    append(child) {
+      this.children.push(child);
+      if (caption.children.includes(child)) caption.children.shift();
+    },
+    classList: { add() {} },
+  };
+  const figure = { querySelector: () => existingCaption };
+  const image = {
+    compareDocumentPosition: () => 4,
+    closest: () => figure,
+  };
+  const text = { textContent: "The great Thierry Henry scoring for The Invincibles - Getty Images" };
+  const caption = {
+    tagName: "P",
+    textContent: text.textContent,
+    children: [text],
+    get firstChild() { return this.children[0]; },
+    querySelector: () => null,
+    remove() { this.removed = true; },
+  };
+  const body = { querySelectorAll: (selector) => selector === "img" ? [image] : [caption] };
+  const context = {
+    window: {},
+    Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
+    document: {
+      createElement: (tagName) => ({ tagName }),
+    },
+  };
+  vm.runInNewContext(storyContentScript, context);
+  context.window.COACH_THOUGHTS_STORIES.attachFantasyCaptions(body);
+  assert.equal(caption.removed, true);
+  assert.deepEqual(existingCaption.children.map((child) => child.tagName || child.textContent), [
+    "Image credit",
+    "br",
+    text.textContent,
+  ]);
 });
 
 test("attaches the Manfred caption below its preceding image in Coach's Thoughts", () => {
