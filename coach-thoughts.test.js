@@ -15,7 +15,7 @@ test("places article and spreadsheet uploads below the published article archive
   assert.match(page, /id="epl-workbooks"/);
   assert.match(page, /styles\.css\?v=20261202-1/);
   assert.match(page, /accept="\.xlsx,\.xls,\.xlsm"/);
-  assert.match(page, /story-content\.js\?v=20261202-1/);
+  assert.match(page, /story-content\.js\?v=20261204-1/);
   assert.match(page, /coach-thoughts\.js\?v=20261202-1/);
   assert.match(page, /id="thoughts-story-sport"/);
   assert.match(page, /id="thoughts-story-placement"/);
@@ -102,6 +102,7 @@ test("attaches supported EPL captions to their preceding pictures without moving
     "Is this worth a Red Card? - Threads",
     "Arsenal defender Viktor Gyorkes making a match-saving right-handed save.",
     "Tito Santana would be proud of this Gabriel forearm",
+    "The great Thierry Henry scoring for The Invincibles - Getty Images",
   ];
   const figures = texts.map(() => ({
     children: [],

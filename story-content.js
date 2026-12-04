@@ -167,6 +167,7 @@ window.COACH_THOUGHTS_STORIES = (() => {
     /^["“]?\s*is this worth a red card\?\s*[-–—]\s*threads\s*["”]?$/i,
     /^arsenal defender viktor gyorkes making a match-saving right-handed save\.?$/i,
     /^tito santana would be proud of this gabriel forearm\.?$/i,
+    /^the great thierry henry scoring for the invincibles\s*[-–—]\s*getty images\.?$/i,
   ]);
   const attachManfredCaption = (body) => attachCaptions(body, [
     /^mlb commissioner rob manfred delivering the expected but still depressing news\.?$/i,
