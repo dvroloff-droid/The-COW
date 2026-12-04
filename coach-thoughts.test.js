@@ -15,7 +15,7 @@ test("places article and spreadsheet uploads below the published article archive
   assert.match(page, /id="epl-workbooks"/);
   assert.match(page, /styles\.css\?v=20261202-1/);
   assert.match(page, /accept="\.xlsx,\.xls,\.xlsm"/);
-  assert.match(page, /story-content\.js\?v=20261204-2/);
+  assert.match(page, /story-content\.js\?v=20261204-3/);
   assert.match(page, /coach-thoughts\.js\?v=20261202-1/);
   assert.match(page, /id="thoughts-story-sport"/);
   assert.match(page, /id="thoughts-story-placement"/);
@@ -196,6 +196,62 @@ test("adds the matching EPL line to an existing picture caption", () => {
     "br",
     text.textContent,
   ]);
+});
+
+test("extracts a caption embedded beside its image in article text", () => {
+  const phrase = "The great Thierry Henry scoring for The Invincibles - Getty Images";
+  const inlineText = { nodeType: 3, textContent: `Before the match. ${phrase} Arsenal's only real break was poor officiating.` };
+  const paragraph = {
+    nodeType: 1,
+    childNodes: [],
+    get textContent() { return this.childNodes.map((child) => child.textContent || "").join(""); },
+    querySelector: (selector) => selector === "img" ? image : null,
+    before(figure) { this.figure = figure; },
+    remove() { this.removed = true; },
+  };
+  const image = {
+    nodeType: 1,
+    childNodes: [],
+    textContent: "",
+    compareDocumentPosition: (node) => node === inlineText ? 4 : 0,
+    closest: (selector) => selector === "p" ? paragraph : null,
+  };
+  paragraph.childNodes = [image, inlineText];
+  const body = {
+    querySelectorAll: (selector) => selector === "img" ? [image] : [paragraph],
+  };
+  const context = {
+    window: {},
+    Node: { DOCUMENT_POSITION_FOLLOWING: 4 },
+    document: {
+      createElement: (tagName) => ({
+        tagName,
+        children: [],
+        append(child) { this.children.push(child); },
+      }),
+      createRange: () => {
+        let start;
+        let end;
+        return {
+          setStart(node, offset) { start = { node, offset }; },
+          setEnd(node, offset) { end = { node, offset }; },
+          extractContents() {
+            const selected = start.node.textContent.slice(start.offset, end.offset);
+            start.node.textContent =
+              start.node.textContent.slice(0, start.offset) + start.node.textContent.slice(end.offset);
+            return { nodeType: 11, textContent: selected };
+          },
+        };
+      },
+    },
+  };
+  vm.runInNewContext(storyContentScript, context);
+  context.window.COACH_THOUGHTS_STORIES.attachFantasyCaptions(body);
+  const figure = paragraph.figure;
+  assert.equal(figure.children[0], image);
+  assert.equal(figure.children[1].tagName, "figcaption");
+  assert.equal(figure.children[1].children[0].textContent, phrase);
+  assert.equal(inlineText.textContent, "Before the match.  Arsenal's only real break was poor officiating.");
 });
 
 test("attaches the Manfred caption below its preceding image in Coach's Thoughts", () => {

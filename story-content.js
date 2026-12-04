@@ -121,31 +121,94 @@ window.COACH_THOUGHTS_STORIES = (() => {
   };
 
   const attachCaptions = (body, captionPatterns, captionClass = "") => {
-    const captions = Array.from(body.querySelectorAll("p, figcaption, h2, h3, a, span"))
-      .filter((element) => {
-        const text = element.textContent.trim().replace(/\s+/g, " ");
-        return !element.querySelector("img") && captionPatterns.some((pattern) => pattern.test(text));
-      });
+    const captionElements = Array.from(body.querySelectorAll(
+      "p, figcaption, h2, h3, a, span, div, td, th, li, blockquote",
+    ));
+    const images = Array.from(body.querySelectorAll("img"));
 
-    for (const caption of captions) {
-      const image = Array.from(body.querySelectorAll("img"))
-        .filter((element) => element.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING)
+    for (const caption of captionElements) {
+      const textNodes = [];
+      const collectTextNodes = (node) => {
+        const children = Array.from(node.childNodes || node.children || []);
+        if (node.nodeType === 3) {
+          textNodes.push(node);
+          return;
+        }
+        if (!children.length && node.textContent) {
+          textNodes.push(node);
+          return;
+        }
+        for (const child of children) {
+          if (child.nodeType === 3) textNodes.push(child);
+          else if (child.nodeType === 1) collectTextNodes(child);
+          else if (child.textContent) textNodes.push(child);
+        }
+      };
+      collectTextNodes(caption);
+      const text = textNodes.map((node) => node.textContent).join("");
+      let match = null;
+      for (const pattern of captionPatterns) {
+        const substringPattern = new RegExp(
+          pattern.source.replace(/^\^/, "").replace(/\$$/, ""),
+          pattern.flags,
+        );
+        const candidate = substringPattern.exec(text);
+        if (candidate) {
+          match = candidate;
+          break;
+        }
+      }
+      if (!match) continue;
+
+      const exactMatch = match.index === 0 && match[0].length === text.length;
+      const useRange = !exactMatch || Boolean(caption.querySelector("img"));
+      let start = null;
+      let end = null;
+      if (useRange) {
+        const pointAt = (offset, endPoint = false) => {
+          let consumed = 0;
+          for (const node of textNodes) {
+            const nodeLength = node.textContent.length;
+            const nodeEnd = consumed + nodeLength;
+            if (offset < nodeEnd || (endPoint && offset === nodeEnd)) {
+              return { node, offset: offset - consumed };
+            }
+            consumed = nodeEnd;
+          }
+          const node = textNodes[textNodes.length - 1];
+          return { node, offset: node.textContent.length };
+        };
+        start = pointAt(match.index);
+        end = pointAt(match.index + match[0].length, true);
+      }
+      const image = images
+        .filter((element) =>
+          element.compareDocumentPosition(start?.node || caption) & Node.DOCUMENT_POSITION_FOLLOWING)
         .pop();
       if (!image) continue;
       let figure = image.closest("figure");
       const existingCaption = figure?.querySelector("figcaption");
+      const moveCaption = (target) => {
+        if (useRange) {
+          const range = document.createRange();
+          range.setStart(start.node, start.offset);
+          range.setEnd(end.node, end.offset);
+          target.append(range.extractContents());
+          if (!caption.textContent.trim() && !caption.querySelector("img")) caption.remove();
+        } else if (caption.tagName === "A") {
+          target.append(caption);
+        } else {
+          while (caption.firstChild) target.append(caption.firstChild);
+          caption.remove();
+        }
+      };
       if (existingCaption) {
         if (existingCaption === caption || existingCaption.contains(caption)) {
           if (captionClass) existingCaption.classList.add(captionClass);
           continue;
         }
         if (existingCaption.textContent.trim()) existingCaption.append(document.createElement("br"));
-        if (caption.tagName === "A") {
-          existingCaption.append(caption);
-        } else {
-          while (caption.firstChild) existingCaption.append(caption.firstChild);
-          caption.remove();
-        }
+        moveCaption(existingCaption);
         if (captionClass) existingCaption.classList.add(captionClass);
         continue;
       }
@@ -162,12 +225,7 @@ window.COACH_THOUGHTS_STORIES = (() => {
 
       const figcaption = document.createElement("figcaption");
       if (captionClass) figcaption.className = captionClass;
-      if (caption.tagName === "A") {
-        figcaption.append(caption);
-      } else {
-        while (caption.firstChild) figcaption.append(caption.firstChild);
-        caption.remove();
-      }
+      moveCaption(figcaption);
       figure.append(figcaption);
     }
   };
